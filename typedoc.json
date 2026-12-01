@@ -9,8 +9,8 @@
   },
   "plugin": [
     "./typedoc-plugin-katex.mjs",
-    "./typedoc-plugin-ga.mjs",
-    "./typedoc-plugin-strip-readme-h1.mjs"
+    "@jakeboone02/lib-tools/typedoc-plugin-ga",
+    "@jakeboone02/lib-tools/typedoc-plugin-strip-readme-h1"
   ],
   "katex": {
     "version": "0.11.1",
