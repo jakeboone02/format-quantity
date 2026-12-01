@@ -1,4 +1,19 @@
 [test]
 coverage = true
-coverageThreshold = 1
+coverageThreshold = { functions = 1, lines = 1, branches = 1, statements = 1 }
 coverageReporter = ["lcov", "text"]
+
+[fmt]
+flavor = "oxfmt"
+printWidth = 100
+tabWidth = 2
+useTabs = false
+semi = true
+singleQuote = true
+trailingComma = "es5"
+bracketSpacing = true
+bracketSameLine = true
+arrowParens = "avoid"
+embeddedLanguageFormatting = "auto"
+sortPackageJson = false
+sortImports = { newlinesBetween = false }

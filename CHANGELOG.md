@@ -7,7 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-N/A
+## [v3.2.1] - 2026-11-17
+
+### Fixed
+
+- Added page title to README.md.
+
+## [v3.2.0] - 2026-08-29
+
+### Added
+
+- `tolerance` accepts `false` to disable fraction matching entirely, so every non-integer value is returned as a decimal.
+- `zeroFormat` option to specify a string to return when the input numerically evaluates to zero (`0`).
+- `allowTrailingInvalid` option (default `true`). When `false`, `null` is returned if non-numeric characters follow numeric characters.
+- `formatQuantity` and `formatRomanNumerals` now accept `bigint` values.
+
+### Changed
+
+- `tolerance: 0` now means "only exact quotients match" instead of "match nothing". Use `tolerance: false` for the latter.
+- `formatRomanNumerals` returns `null` instead of `""` for values outside the supported 1–3999 range (including negatives, zero, and non-finite numbers). `formatQuantity(…, { romanNumerals: true })` returns `null` for those values as well, except for `0`, which still returns `""` (or the configured `zeroFormat`) per the zero rule.
+- UMD build renamed `dist/format-quantity.umd.min.js`.
+
+### Fixed
+
+- Exported constants are now immutable via `Object.freeze()`, including the individual entries of `fractionDecimalMatches`.
+- Tolerance window logic is refined. Closest match now wins instead of first match based on an arbitrary sort order.
+- Invalid `tolerance` values will be ignored.
+- All non-string and non-numeric inputs result in `null`. Previously `bigint` inputs threw, and single-element arrays such as `[1]` were coerced to a numeric string and formatted.
+- "Close enough" values on which tolerances are based are now more precise on account of being calculated instead of rounded literals (`1 / 3` vs `1.33`).
+- Documentation for the `tolerance` option no longer describes the pre-existing first-match-wins behavior.
+- UMD build sets `FormatQuantity` global variable when run in a browser (`window` is defined).
 
 ## [v3.1.0] - 2026-02-12
 
@@ -180,7 +209,9 @@ N/A
 
 <!-- Release comparison links -->
 
-[unreleased]: https://github.com/jakeboone02/format-quantity/compare/v3.1.0...HEAD
+[unreleased]: https://github.com/jakeboone02/format-quantity/compare/v3.2.1...HEAD
+[v3.2.1]: https://github.com/jakeboone02/format-quantity/compare/v3.2.0...v3.2.1
+[v3.2.0]: https://github.com/jakeboone02/format-quantity/compare/v3.1.0...v3.2.0
 [v3.1.0]: https://github.com/jakeboone02/format-quantity/compare/v3.0.0...v3.1.0
 [v3.0.0]: https://github.com/jakeboone02/format-quantity/compare/v2.1.0...v3.0.0
 [v2.1.0]: https://github.com/jakeboone02/format-quantity/compare/v2.0.1...v2.1.0

@@ -2,39 +2,26 @@ import { numericQuantity } from 'numeric-quantity';
 import { defaultOptions, fractionDecimalMatches, vulgarToAsciiMap } from './constants';
 import type {
   FormatQuantity,
-  FormatQuantityOptions,
   ResolvedFormatQuantityOptions,
   SimpleFraction,
   Sixteenth,
   VulgarFraction,
 } from './types';
 
-/**
- * Determines if two numbers are close enough to consider
- * them equal for the purposes of this package.
- */
-const closeEnough = (n1: number, n2: number, tolerance: number) => Math.abs(n1 - n2) < tolerance;
-
 const superscriptDigits = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 const subscriptDigits = '₀₁₂₃₄₅₆₇₈₉';
 
-const toSuperscript = (s: string) => {
-  let r = '';
-  for (let i = 0; i < s.length; i++) r += superscriptDigits[+s[i]];
-  return r;
-};
-const toSubscript = (s: string) => {
-  let r = '';
-  for (let i = 0; i < s.length; i++) r += subscriptDigits[+s[i]];
-  return r;
-};
+// oxlint-disable-next-line typescript/no-misused-spread
+const toSuperscript = (s: string) => [...s].map(c => superscriptDigits[+c]).join('');
+// oxlint-disable-next-line typescript/no-misused-spread
+const toSubscript = (s: string) => [...s].map(c => subscriptDigits[+c]).join('');
 
 /**
  * Applies the `vulgarFractions` or `fractionSlash` options as necessary.
  */
 const getFraction = (
   vulgarFractionOrSixteenth: VulgarFraction | Sixteenth,
-  { fractionSlash, vulgarFractions }: FormatQuantityOptions
+  { fractionSlash, vulgarFractions }: ResolvedFormatQuantityOptions
 ) => {
   if (vulgarFractions) {
     return vulgarFractionOrSixteenth;
@@ -52,34 +39,64 @@ const getFraction = (
 };
 
 /**
+ * Only `false` (matching disabled) or a non-negative number is a valid
+ * `tolerance`. Everything else—negative numbers, `NaN`, non-numbers,
+ * `null`, `undefined`—resolves to {@link defaultTolerance}.
+ */
+const isValidTolerance = (tolerance: unknown): tolerance is number | false =>
+  tolerance === false || (typeof tolerance === 'number' && tolerance >= 0);
+
+/**
  * Merges options object with default options, converting boolean to object if necessary.
  */
 const normalizeOptions = (
   options: Parameters<FormatQuantity>[1]
-): ResolvedFormatQuantityOptions => ({
-  ...defaultOptions,
-  ...(typeof options === 'boolean' ? { vulgarFractions: options } : options),
-});
+): ResolvedFormatQuantityOptions => {
+  const opts: ResolvedFormatQuantityOptions = {
+    ...defaultOptions,
+    ...(typeof options === 'boolean'
+      ? { vulgarFractions: options }
+      : typeof options === 'object' && options !== null
+        ? options
+        : {}),
+  };
 
-// prettier-ignore
-const romanNumeralValueKey = [
-  "", "C", "CC", "CCC", "CD", "D", "DC", "DCC", "DCCC", "CM",
-  "", "X", "XX", "XXX", "XL", "L", "LX", "LXX", "LXXX", "XC",
-  "", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX",
+  if (!isValidTolerance(opts.tolerance)) {
+    opts.tolerance = defaultOptions.tolerance;
+  }
+
+  if (typeof opts.zeroFormat !== 'string') {
+    opts.zeroFormat = defaultOptions.zeroFormat;
+  }
+
+  if (opts.allowTrailingInvalid !== false) {
+    opts.allowTrailingInvalid = true;
+  }
+
+  return opts;
+};
+
+// oxfmt-ignore
+const romanNumeralsByPlace = [
+  '', 'C', 'CC', 'CCC', 'CD', 'D', 'DC', 'DCC', 'DCCC', 'CM',
+  '', 'X', 'XX', 'XXX', 'XL', 'L', 'LX', 'LXX', 'LXXX', 'XC',
+  '', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX',
 ] as const;
 
 /**
- * Formats a number as Roman numerals. The number must be between
- * 1 and 3999, inclusive.
+ * Formats a number or bigint as Roman numerals. The number must be between
+ * 1 and 3999, inclusive; any other value—including non-numbers,
+ * `NaN`, and non-finite numbers—yields `null`.
  */
-export const formatRomanNumerals = (qty: number): string | null => {
-  if (typeof qty !== 'number' || isNaN(qty)) {
+export const formatRomanNumerals = (quantity: number | bigint): string | null => {
+  if (
+    (typeof quantity !== 'number' && typeof quantity !== 'bigint') ||
+    !(quantity >= 1 && quantity < 4000)
+  ) {
     return null;
   }
 
-  if (qty < 1 || qty >= 4000) {
-    return '';
-  }
+  const qty = Number(quantity);
 
   const floored = Math.floor(qty);
 
@@ -87,7 +104,7 @@ export const formatRomanNumerals = (qty: number): string | null => {
   let roman = '';
   let i = 3;
   while (i--) {
-    roman = `${romanNumeralValueKey[+digits.pop()! + i * 10] || ''}${roman}`;
+    roman = `${romanNumeralsByPlace[+digits.pop()! + i * 10] || ''}${roman}`;
   }
 
   return `${Array(+digits.join('') + 1).join('M')}${roman}`;
@@ -100,51 +117,82 @@ export const formatRomanNumerals = (qty: number): string | null => {
  * like "½", pass `true` as the second argument. For other options
  * see {@link FormatQuantityOptions}.
  */
-export const formatQuantity: FormatQuantity = (qty, options = defaultOptions) => {
-  const qtyAsNumber =
-    typeof qty === 'string'
-      ? numericQuantity(qty, { round: false, allowTrailingInvalid: true })
-      : qty;
-
-  // Return `null` if input is not number-like.
-  if (isNaN(qtyAsNumber) || qtyAsNumber === null) {
+export const formatQuantity: FormatQuantity = (qty, options) => {
+  // Only numbers, bigints, and strings are accepted. Anything else (objects, booleans,
+  // nullish, arrays like `[1]` that would coerce to a numeric string) is
+  // rejected up front so off-type inputs behave consistently.
+  if (typeof qty !== 'number' && typeof qty !== 'string' && typeof qty !== 'bigint') {
     return null;
   }
 
-  // Return an empty string if the value is zero.
-  // TODO: Consider a `zeroDisplay` option (e.g. `{ zeroDisplay: "0" }`) so
-  // callers outside the recipe-ingredient use case can get "0" instead of "".
-  if (qtyAsNumber === 0) {
-    return '';
+  const opts = normalizeOptions(options);
+
+  const qtyAsNumber =
+    typeof qty !== 'number' && typeof qty !== 'bigint'
+      ? numericQuantity(qty, {
+          allowTrailingInvalid: opts.allowTrailingInvalid,
+          romanNumerals: opts.romanNumerals,
+          bigIntOnOverflow: true,
+          round: false,
+        })
+      : qty;
+
+  // Return `null` if input is not number-like.
+  if (typeof qtyAsNumber === 'number' && isNaN(qtyAsNumber)) {
+    return null;
   }
 
-  // The default options parameter in the function signature only takes effect
-  // if the parameter is `undefined`. The nullish coalescing operator below
-  // covers the `null` case.
-  const opts = normalizeOptions(options ?? defaultOptions);
+  // Return empty string (or configured `zeroFormat`) if the value is zero.
+  if (Number(qtyAsNumber) === 0) {
+    return opts.zeroFormat;
+  }
 
   if (opts.romanNumerals) {
     return formatRomanNumerals(qtyAsNumber);
   }
 
-  const absoluteValue = Math.abs(qtyAsNumber);
-  const flooredAbsVal = Math.floor(absoluteValue);
-  const sign = qtyAsNumber < 0 ? '-' : '';
-  const wholeStr = flooredAbsVal === 0 ? '' : `${flooredAbsVal}`;
-  const decimalValue = absoluteValue - flooredAbsVal;
+  const absoluteValue =
+    typeof qtyAsNumber === 'bigint'
+      ? qtyAsNumber < 0n
+        ? -qtyAsNumber
+        : qtyAsNumber
+      : Math.abs(qtyAsNumber);
+  const flooredAbsVal =
+    typeof absoluteValue === 'bigint' ? absoluteValue : Math.floor(absoluteValue);
+  const wholeNumberStr = `${flooredAbsVal || ''}`;
+  const decimalValue =
+    typeof absoluteValue === 'bigint' ? 0 : absoluteValue - (flooredAbsVal as number);
 
   // For integers just return the given value as a string.
   if (decimalValue === 0) {
     return `${qtyAsNumber}`;
   }
 
-  for (const [num, vf] of fractionDecimalMatches) {
-    if (closeEnough(decimalValue, num, opts.tolerance)) {
-      const fraction = getFraction(vf, opts);
-      const isVulgar = fraction in vulgarToAsciiMap;
-      const sep = wholeStr ? (opts.separator ?? (isVulgar ? '' : ' ')) : '';
-      return `${sign}${wholeStr}${sep}${fraction}`;
+  let closestMatch: VulgarFraction | Sixteenth | null = null;
+  let closestMatchDiff = Infinity;
+  // `tolerance: false` disables fraction matching entirely.
+  if (opts.tolerance !== false) {
+    for (const [num, vf] of fractionDecimalMatches) {
+      const diff = Math.abs(decimalValue - num);
+      // `diff === 0` keeps exact quotients matching even at `tolerance: 0`.
+      if (diff < opts.tolerance || diff === 0) {
+        if (diff === 0) {
+          closestMatch = vf;
+          break;
+        }
+        if (diff < closestMatchDiff) {
+          closestMatch = vf;
+          closestMatchDiff = diff;
+        }
+      }
     }
+  }
+
+  if (closestMatch) {
+    const fraction = getFraction(closestMatch, opts);
+    const isVulgar = fraction in vulgarToAsciiMap;
+    const sep = wholeNumberStr ? (opts.separator ?? (isVulgar ? '' : ' ')) : '';
+    return `${qtyAsNumber < 0 ? '-' : ''}${wholeNumberStr}${sep}${fraction}`;
   }
 
   return `${qtyAsNumber}`;
