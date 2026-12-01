@@ -1,8 +1,9 @@
 {
-  "version": "3.1.0",
+  "version": "3.2.1",
   "name": "format-quantity",
   "author": "Jake Boone <jakeboone02@gmail.com>",
   "description": "Number formatter for imperial measurements with support for vulgar fractions",
+  "type": "commonjs",
   "files": [
     "dist"
   ],
@@ -22,6 +23,7 @@
     }
   },
   "types": "./dist/format-quantity.legacy-esm.d.ts",
+  "sideEffects": false,
   "unpkg": "./dist/format-quantity.umd.min.js",
   "license": "MIT",
   "keywords": [
@@ -42,7 +44,7 @@
   "homepage": "https://github.com/jakeboone02/format-quantity",
   "repository": {
     "type": "git",
-    "url": "https://github.com/jakeboone02/format-quantity"
+    "url": "git+https://github.com/jakeboone02/format-quantity.git"
   },
   "scripts": {
     "start": "bun --hot main.html",
@@ -51,28 +53,28 @@
     "docs": "typedoc",
     "test": "bun test",
     "watch": "bun test --watch",
-    "lint": "bunx oxlint",
-    "publish:npm": "np",
-    "fmt": "oxfmt"
+    "lint": "oxlint",
+    "fmt": "oxfmt",
+    "check:all": "bun run fmt && bun run lint && bun run build && bun run test && bun run docs"
   },
   "devDependencies": {
-    "@types/bun": "^1.3.12",
-    "@types/node": "^25.6.0",
-    "@types/web": "^0.0.345",
-    "@typescript/native-preview": "^7.0.0-dev.20260416.2",
-    "np": "^11.0.3",
-    "oxfmt": "^0.45.0",
-    "oxlint": "^1.60.0",
-    "oxlint-tsgolint": "^0.21.1",
-    "tsdown": "^0.21.9",
-    "typedoc": "^0.28.19",
+    "@types/bun": "^1.4.4",
+    "@types/node": "^26.6.6",
+    "@types/web": "^0.0.367",
+    "@typescript/native-preview": "^7.0.0-dev.20260707.2",
+    "oxfmt": "^0.79.0",
+    "oxlint": "^1.94.0",
+    "oxlint-tsgolint": "^7.0.2007",
+    "pkg-pr-new": "^0.0.94",
+    "tsdown": "^0.23.7",
+    "typedoc": "^0.28.20",
     "typedoc-plugin-katex": "^0.1.2",
-    "typescript": "^6.0.2"
+    "typescript": "^6.0.3"
   },
   "engines": {
-    "node": ">=16"
+    "node": ">=20"
   },
   "dependencies": {
-    "numeric-quantity": "^3.2.1"
+    "numeric-quantity": "^3.3.6"
   }
 }

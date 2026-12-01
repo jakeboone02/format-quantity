@@ -2,6 +2,8 @@ export interface FormatQuantityOptions {
   /**
    * Output vulgar fractions, like "½" instead of "1/2", when appropriate.
    * Overrides the `fractionSlash` option.
+   *
+   * @default false
    */
   vulgarFractions?: boolean;
   /**
@@ -11,19 +13,29 @@ export interface FormatQuantityOptions {
    * will return "2/3". The smaller this number, the higher the likelihood that
    * the function will return a decimal instead of a fraction or mixed number.
    *
+   * `0` means only exact quotients match. `false` disables fraction matching
+   * entirely, so decimal values are always returned as decimals.
+   *
+   * Any other value—negative, non-numeric, `NaN`, `null`, `undefined`—resolves
+   * to the default.
+   *
    * @default 0.0075
    */
-  tolerance?: number;
+  tolerance?: number | false;
   /**
    * Output the fraction slash character (⁄) instead of the "solidus"
    * slash (/) for fractions. Results appear like "1⁄2" instead of "1/2".
    * Overridden by the `vulgarFractions` option.
+   *
+   * @default false
    */
   fractionSlash?: boolean;
   /**
    * Output in Roman numerals. Provided value must be between 1 and 3999, inclusive.
    * Decimal values will be ignored (`Math.floor` is used to remove them). Overrides
    * all other options.
+   *
+   * @default false
    */
   romanNumerals?: boolean;
   /**
@@ -33,6 +45,18 @@ export interface FormatQuantityOptions {
    * vulgar fraction characters).
    */
   separator?: string;
+  /**
+   * String to return when the input evaluates numerically to zero.
+   *
+   * @default "" (empty string)
+   */
+  zeroFormat?: string;
+  /**
+   * If `qty` is a string, allow trailing invalid characters after the numeric portion.
+   *
+   * @default true
+   */
+  allowTrailingInvalid?: boolean;
 }
 
 /**
@@ -47,7 +71,7 @@ export type ResolvedFormatQuantityOptions = Required<Omit<FormatQuantityOptions,
  * Function signature of {@link formatQuantity}.
  */
 export interface FormatQuantity {
-  (qty: string | number, options?: boolean | FormatQuantityOptions): string | null;
+  (qty: string | number | bigint, options?: boolean | FormatQuantityOptions): string | null;
 }
 
 /** Any numeric character. */
@@ -92,12 +116,3 @@ export type VulgarFraction =
   | '⅜' // '\u215c' | 0.375
   | '⅝' // '\u215d' | 0.625
   | '⅞'; // '\u215e' | 0.875
-
-/** @hidden */
-export type FormatQuantityTests = Record<
-  string,
-  (
-    | [Parameters<FormatQuantity>[0], ReturnType<FormatQuantity>]
-    | [Parameters<FormatQuantity>[0], ReturnType<FormatQuantity>, Parameters<FormatQuantity>[1]]
-  )[]
->;
