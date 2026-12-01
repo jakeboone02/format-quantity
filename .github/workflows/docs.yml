@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   docs:
-    uses: jakeboone02/lib-tools/.github/workflows/docs.yml@main
+    uses: jakeboone02/lib-tools/.github/workflows/docs.yml@e84c3080676f416beb84e57aa4b941b29bbacce6 # main
     permissions:
       contents: read
       pages: write
