@@ -1,6 +1,5 @@
 import { formatQuantity } from 'format-quantity';
 import { numbers } from './numbers';
-import './styles.css';
 
 const grid = document.querySelector('#grid')!;
 

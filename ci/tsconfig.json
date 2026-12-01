@@ -1,11 +1,20 @@
 {
   "compilerOptions": {
-    "types": ["vite/client"],
+    "target": "es2022",
+    "types": ["web"],
+    "isolatedModules": true,
+    "esModuleInterop": true,
     "strict": true,
-    "module": "preserve",
+    "module": "esnext",
     "moduleResolution": "bundler",
     "noEmit": true,
-    "lib": ["ES2020", "DOM"]
+    "skipLibCheck": true,
+    "lib": ["ES2022", "DOM"],
+    // Typechecked against the source in `../src` so `bunx tsc -p ci` needs no install here. At
+    // runtime the app resolves `format-quantity` to the pkg.pr.new build of `main`.
+    "paths": {
+      "format-quantity": ["../src/index.ts"]
+    }
   },
-  "include": ["src"]
+  "include": ["./src"]
 }
