@@ -1,18 +1,8 @@
 {
+  "extends": "@jakeboone02/lib-tools/tsconfig.base.json",
   "compilerOptions": {
-    "types": ["bun", "web"],
-    "isolatedModules": true,
-    "isolatedDeclarations": true,
-    "declaration": true,
-    "sourceMap": true,
-    "strict": true,
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "esModuleInterop": true,
-    "noEmit": true,
-    "skipLibCheck": true,
-    "lib": ["ES2020", "DOM"],
-    "target": "ES2020"
+    "target": "ES2020",
+    "lib": ["ES2020", "DOM"]
   },
-  "include": ["./*.ts", "./src"]
+  "include": ["./*.ts", "./*.mts", "./src"]
 }
